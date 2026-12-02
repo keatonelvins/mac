@@ -1,0 +1,78 @@
+# --- Claude Code stale-env guard -------------------------------------------
+# Apps relaunched from inside a Claude Code session (Hammerspoon, the terminal,
+# ...) inherit that session's CLAUDE_* vars, so every new terminal looks like a
+# "child session" and `claude` turns transcript saving off ("inherited
+# CLAUDE_CODE_CHILD_SESSION marker"). This happened Nov 2026 via Hammerspoon ->
+# its terminal hotkey. Keep the vars only if the claude process that set them
+# (CLAUDE_PID) is actually an ancestor of this shell; otherwise drop them.
+if [[ -n $CLAUDE_PID || -n $CLAUDECODE ]]; then
+  () {
+    local -A parent; local pid ppid p=$$
+    while read -r pid ppid; do parent[$pid]=$ppid; done < <(ps -axo pid=,ppid=)
+    while [[ -n $p && $p -gt 1 ]]; do
+      [[ $p == $CLAUDE_PID ]] && return
+      p=${parent[$p]}
+    done
+    unset -m 'CLAUDE_CODE_*'; unset CLAUDECODE CLAUDE_PID CLAUDE_EFFORT
+  }
+fi
+# ---------------------------------------------------------------------------
+
+# --- zsh itself (plain zsh; oh-my-zsh retired Nov 2026) ---
+setopt interactive_comments          # allow # comments at the prompt
+bindkey -e                           # emacs keys (ctrl-a/e, alt-b/f)
+
+# history: big, shared across open terminals, no consecutive dupes
+HISTFILE=~/.zsh_history
+HISTSIZE=100000
+SAVEHIST=100000
+setopt extended_history share_history hist_ignore_dups hist_ignore_space hist_verify
+
+# completion: arrow-key menu, case-insensitive, coloured like ls
+fpath=(~/.zsh/completions $fpath)
+autoload -Uz compinit && compinit
+zmodload zsh/complist
+setopt complete_in_word always_to_end
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|=*' 'l:|=* r:|=*'
+zstyle ':completion:*' list-colors ''
+bindkey -M menuselect '^[[Z' reverse-menu-complete   # shift-tab goes back
+
+# keys: up/down search history for what's already typed; fix delete/home/end
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search; zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
+bindkey '^[[3~' delete-char '^[[H' beginning-of-line '^[[F' end-of-line
+bindkey '^[[1;5C' forward-word '^[[1;5D' backward-word
+
+# pasted urls get their ? and & quoted
+autoload -Uz url-quote-magic bracketed-paste-magic
+zle -N self-insert url-quote-magic; zle -N bracketed-paste bracketed-paste-magic
+
+export CLICOLOR=1                    # coloured ls
+alias l="ls -lah"
+
+# --- tools ---
+[[ -t 0 ]] && source <(fzf --zsh)   # ctrl-r history, ctrl-t files, alt-c cd
+eval "$(zoxide init zsh)"           # z <dir>, zi
+eval "$(starship init zsh)"         # the prompt (config: dots/starship/starship.toml)
+source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh   # keep last
+
+# --- aliases ---
+alias svv="source .venv/bin/activate"
+alias t="tree -L 1 --dirsfirst"   # this dir, one level: folders first, then files
+# ssh to flatland; from inside ~/ws, land in the same dir there (or the nearest one that exists)
+flatland() {
+  if (( $# )) || [[ $PWD != $HOME/ws(|/*) ]]; then ssh flatland "$@"; return; fi
+  local rel=${PWD#$HOME/ws}
+  ssh -t flatland "d=~/ws${(q)rel}; while [ -n \"\$d\" ] && [ ! -d \"\$d\" ]; do d=\${d%/*}; done; cd \"\$d\" && exec \$SHELL -l"
+}
+alias gimme="git stash && git pull --rebase && git stash pop"
+alias yt-gimme="yt-dlp -x --audio-format alac --audio-quality 0 --embed-metadata --embed-thumbnail"
+
+garden() { (cd ~/garden && claude --dangerously-skip-permissions --settings '{"outputStyle":"garden"}' "$@"); }
+
+# Vite+ bin (https://viteplus.dev)
+. "/Users/milo/.config/vite-plus/env"

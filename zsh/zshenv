@@ -1,0 +1,14 @@
+# read by every zsh (incl. `ssh milo <cmd>`), so tools work non-interactively too.
+# .zprofile re-runs brew shellenv after macOS path_helper reorders PATH in login shells.
+eval "$(/opt/homebrew/bin/brew shellenv)"
+export PATH="$HOME/.local/bin:$PATH"
+
+# pnpm (moved from .zshrc)
+export PNPM_HOME="$HOME/Library/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME/bin:"*) ;;
+  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+esac
+
+# Vite+ bin (https://viteplus.dev)
+. "/Users/milo/.config/vite-plus/env"
