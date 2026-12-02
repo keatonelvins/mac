@@ -21,7 +21,7 @@ hs.window.filter.default:rejectApp("MenuBarAgent")
 ---------------------------------------------------------------------------
 local apps = {
   l = os.getenv("HOME") .. "/Applications/lists.app",
-  r = "com.superlogical.rex",
+  t = "com.superlogical.rex",
   z = "dev.zed.Zed",
   b = "com.apple.Safari",
   c = "com.anthropic.claudefordesktop",
@@ -31,7 +31,7 @@ local apps = {
   s = "com.spotify.client",
   a = "com.ableton.live",
   i = "com.canva.affinity",
-  v = "com.blackmagic-design.DaVinciResolve",
+  r = "com.blackmagic-design.DaVinciResolve",
   d = "com.figma.Desktop",
   p = "com.apple.systempreferences",
 }

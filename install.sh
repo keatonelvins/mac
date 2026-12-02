@@ -1,7 +1,5 @@
 #!/bin/sh
-# Put this Mac's settings in place: each file here is linked to where its app reads it, and git gets
-# its defaults. Safe to re-run: a real file in the way moves to <name>.bak. macos.sh is separate, run
-# by hand, since it restarts Finder.
+# Set up config files (safe to re-run)
 set -eu
 mac=$(cd "$(dirname "$0")" && pwd)
 
@@ -20,7 +18,13 @@ link zsh/zshrc ~/.zshrc
 link hammerspoon ~/.hammerspoon
 link karabiner ~/.config/karabiner
 link rex.lua ~/.config/rex/init.lua
+link uv/uv.toml ~/.config/uv/uv.toml
+link yt-dlp/config ~/.config/yt-dlp/config
 
-# the two git asks for itself: the first branch of a new repo, and how a pull meets diverged history
 git config --global init.defaultBranch main
 git config --global pull.rebase true
+
+# python: uv's 3.15 is `python`/`python3` (links in ~/.local/bin). uv calls --default experimental.
+if command -v uv >/dev/null; then
+  uv python install 3.15 --default --preview-features python-install-default
+fi

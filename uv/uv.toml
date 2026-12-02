@@ -1,0 +1,2 @@
+# uv owns every python
+python-preference = "only-managed"

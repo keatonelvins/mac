@@ -9,7 +9,6 @@ SAVEHIST=100000
 setopt extended_history share_history hist_ignore_dups hist_ignore_space hist_verify
 
 # completion: arrow-key menu, case-insensitive, coloured like ls
-fpath=(~/.zsh/completions $fpath)
 autoload -Uz compinit && compinit
 zmodload zsh/complist
 setopt complete_in_word always_to_end
@@ -24,7 +23,6 @@ zle -N up-line-or-beginning-search; zle -N down-line-or-beginning-search
 bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search
 bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
 bindkey '^[[3~' delete-char '^[[H' beginning-of-line '^[[F' end-of-line
-bindkey '^[[1;5C' forward-word '^[[1;5D' backward-word
 
 # pasted urls get their ? and & quoted
 autoload -Uz url-quote-magic bracketed-paste-magic
@@ -39,7 +37,6 @@ PROMPT='%B%F{cyan}%1~%f%b${vcs_info_msg_0_}
 %(?.%F{green}.%F{red})❯%f '
 
 export CLICOLOR=1                    # coloured ls
-alias l="ls -lah"
 
 # --- tools ---
 [[ -t 0 ]] && source <(fzf --zsh)   # ctrl-r history, ctrl-t files, alt-c cd
@@ -47,10 +44,23 @@ eval "$(zoxide init zsh)"           # z <dir>, zi
 source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh   # keep last
 
-# --- aliases ---
-alias svv="source .venv/bin/activate"
-alias gimme="git stash && git pull --rebase && git stash pop"
-alias yt-gimme="yt-dlp -x --audio-format alac --audio-quality 0 --embed-metadata --embed-thumbnail"
+alias pip="uv pip" pip3="uv pip"   # typed pip goes through uv into the project's .venv (not Apple's 3.9 pip3)
 
-# Vite+ bin (https://viteplus.dev)
-. "/Users/milo/.config/vite-plus/env"
+# yt <youtube link>: the song into ~/Downloads as Apple Lossless .m4a (plays on mac and iphone), shown in Finder to play or AirDrop.
+# keeps youtube's best audio (opus) bit for bit at 16-bit; yt-dlp drops the alac codec on its own, so ffmpeg is told directly.
+# tags: "Artist - Song (Official Video)" titles become artist + song; cover art is the thumbnail cropped square.
+# sponsorblock cuts the non-music parts of music videos (intros, skits).
+yt() {
+  yt-dlp --no-playlist -f bestaudio -x --audio-format alac \
+    --ppa 'ExtractAudio+ffmpeg_o:-c:a alac -sample_fmt s16p' \
+    --parse-metadata 'uploader:(?P<uploader>.+?)(?: - Topic)?$' \
+    --parse-metadata 'title:(?P<artist>.+?) - (?P<track>.+)' \
+    --replace-in-metadata track '(?i)\s*[(\[][^)\]]*(official|video|audio|lyrics?|visuali[sz]er|4k|hd)[^)\]]*[)\]]' '' \
+    --embed-metadata --embed-thumbnail --convert-thumbnails jpg --ppa 'ThumbnailsConvertor+ffmpeg_o:-vf crop=ih:ih' \
+    --sponsorblock-remove music_offtopic \
+    -P ~/Downloads -P "temp:${TMPDIR:-/tmp}" -o '%(artist&{} - |)s%(track,title)s.%(ext)s' \
+    --progress --print after_move:filepath --exec 'after_move:open -R' "$@"
+}
+
+# Vite+ again, after compinit: vp tab completion only loads here, and it puts Vite+ back first on PATH in login shells
+. "$HOME/.config/vite-plus/env"

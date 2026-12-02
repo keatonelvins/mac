@@ -1,0 +1,3 @@
+# solve youtube's js checks with node (from vp, run sandboxed with --permission) instead of deno
+--no-js-runtimes
+--js-runtimes node

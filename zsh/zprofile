@@ -1,7 +1,4 @@
 eval "$(/opt/homebrew/bin/brew shellenv)"
 
-# ~/.local/bin (claude)
-export PATH="/Users/milo/.local/bin:$PATH"
-
-# Added by Obsidian
-export PATH="$PATH:/Applications/Obsidian.app/Contents/MacOS"
+# ~/.local/bin (claude); as the array, so the copy path_helper moved back drops out (see .zshenv)
+path=("$HOME/.local/bin" $path)
