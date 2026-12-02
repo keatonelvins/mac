@@ -1,6 +1,6 @@
 set up this mac for me. install what's missing, skip what's already here, and stop for me at anything that needs my password, a login or a permission prompt. when you're done, tell me what you did and what's left.
 
-~/os is everything: each folder in it is its own repo (~/os itself isn't). if it isn't all here yet, copy it over the tailnet from the machine that has it, leaving node_modules behind: harness and notes have no remote, and the projects' secrets (.dev.vars) and gitignored media only exist on disk. bring along the few things that live outside it too: ~/.claude/settings.json, ~/.config/exa/key, and git's user.name and user.email.
+~/os is everything: each folder in it is its own repo on github (keatonelvins/<folder>), except notes, which is plain files, and ~/os itself. if it isn't all here yet, copy it over the tailnet from the machine that has it, leaving node_modules behind: notes, the projects' secrets (.dev.vars) and their gitignored media only exist on disk. bring along the few things that live outside it too: ~/.claude/settings.json, ~/.config/exa/key, and git's user.name and user.email.
 
 ## homebrew
 
