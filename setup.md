@@ -45,5 +45,5 @@ all on vp's node, installed from ~ so they don't pick up a project's node pin: `
 - hammerspoon and karabiner: accessibility and input monitoring in system settings
 - rex: install the app and sign in
 - the portless proxy: `portless proxy start --port 1355 --https`
-- the apps my hotkeys open (`apps` in ~/os/mac/hammerspoon/init.lua): ask me which ones this mac gets
+- the apps my hotkeys open (`apps` in ~/os/mac/hammerspoon.lua): ask me which ones this mac gets
 - anything ~/os/os.md has listed for this machine

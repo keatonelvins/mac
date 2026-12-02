@@ -11,14 +11,14 @@ link() {
   ln -sfn "$mac/$1" "$2"
 }
 
-link zsh/zshenv ~/.zshenv
-link zsh/zprofile ~/.zprofile
-link zsh/zshrc ~/.zshrc
-link hammerspoon ~/.hammerspoon
+link zshenv ~/.zshenv
+link zprofile ~/.zprofile
+link zshrc ~/.zshrc
+link hammerspoon.lua ~/.hammerspoon/init.lua
 link karabiner ~/.config/karabiner
 link rex.lua ~/.config/rex/init.lua
-link uv/uv.toml ~/.config/uv/uv.toml
-link yt-dlp/config ~/.config/yt-dlp/config
+link uv.toml ~/.config/uv/uv.toml
+link yt-dlp.conf ~/.config/yt-dlp/config
 
 git config --global init.defaultBranch main
 git config --global pull.rebase true

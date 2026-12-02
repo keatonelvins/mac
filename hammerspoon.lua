@@ -172,10 +172,11 @@ hs.hotkey.bind(hyper, "h", function()
   hs.alert.show(table.concat(lines, "\n"), { textFont = "Menlo", textSize = 16 }, 4)
 end)
 
+local configDir, configName = hs.fs.pathToAbsolute(hs.configdir .. "/init.lua"):match("^(.*)/([^/]+)$")
 -- global, so it isn't garbage collected
-configWatcher = hs.pathwatcher.new(hs.fs.pathToAbsolute(hs.configdir), function(files)
+configWatcher = hs.pathwatcher.new(configDir, function(files)
   for _, file in ipairs(files) do
-    if file:sub(-4) == ".lua" then
+    if file:match("[^/]+$") == configName then
       hs.reload()
       return
     end
