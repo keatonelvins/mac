@@ -7,17 +7,11 @@ set up this mac for me. install what's missing, skip what's already here, and st
 install homebrew, then:
 - vp, from the voidzero-dev/vite-plus tap (formula voidzero-dev/vite-plus/vp): the only node and pnpm. run `vp env setup` after, since zshenv sources the env file it writes
 - uv: the only python
-- gh, shellcheck (lints the harness scripts), bash (macOS ships 3.2)
-- ripgrep, jq, fzf (fuzzy picker), zoxide (`z`: jump to a folder by name)
-- photos and video:
-  - imagemagick (`magick`: convert, resize, composite, contact sheets)
-  - vips (like magick but fast and light on memory, for big batches)
-  - exiftool (photo metadata)
-  - oxipng (shrinks a png without changing a pixel)
-  - pngquant (shrinks a png a lot by cutting it to a palette)
-  - ffmpeg (cut, convert and inspect video and audio)
+- gh, shellcheck, bash
+- ripgrep, jq, fzf, zoxide, eza
+- imagemagick, vips, exiftool, oxipng, pngquant, ffmpeg
 - zsh-autosuggestions, zsh-syntax-highlighting
-- casks: tailscale-app, zed, hammerspoon (hotkeys and window scripts, in lua), karabiner-elements (keyboard remapping)
+- casks: tailscale-app, zed, hammerspoon, karabiner-elements
 
 no node, pnpm or js tools from brew: their formulas pull in brew's own node.
 
@@ -29,11 +23,11 @@ all on vp's node, installed from ~ so they don't pick up a project's node pin: `
 
 ## python tools
 
-`uv tool install 'yt-dlp[curl-cffi,default]'` (video and audio from the web) and `uv tool install parakeet-mlx` (transcribes audio on the mac's gpu). they update with `uv tool upgrade --all`.
+`uv tool install 'yt-dlp[curl-cffi,default]'` and `uv tool install parakeet-mlx`. they update with `uv tool upgrade --all`.
 
 ## config
 
-- `~/os/mac/install.sh` links the zsh, hammerspoon, karabiner, rex, uv and yt-dlp configs to where their apps read them, sets git's defaults, and makes uv's python the default `python`
+- run `~/os/mac/install.sh`
 - `~/os/mac/macos.sh` sets system defaults and restarts finder, so check with me first
 - then in a new shell, `vp env doctor` should show node and pnpm as vp's, and `which -a node` should find nothing else
 
@@ -42,7 +36,7 @@ all on vp's node, installed from ~ so they don't pick up a project's node pin: `
 - ~/.claude/CLAUDE.md is the one line `@~/os/harness/CLAUDE.md`
 - link each script in ~/os/harness (exa, pwa) into ~/.local/bin, and each folder in ~/os/harness/skills into ~/.claude/skills
 - link the same cloudflare skills the other machine has, from the cloudflare marketplace clone (os.md's dev section says why they're links, and why only some)
-- `rex skill setup` for rex's skill and session hook
+- `rex skill setup`
 
 ## with me
 
@@ -50,6 +44,6 @@ all on vp's node, installed from ~ so they don't pick up a project's node pin: `
 - `gh auth login`, then `gh auth setup-git`
 - hammerspoon and karabiner: accessibility and input monitoring in system settings
 - rex: install the app and sign in
-- the portless proxy: `portless proxy start --port 1355 --https` (it trusts its own CA in the keychain)
+- the portless proxy: `portless proxy start --port 1355 --https`
 - the apps my hotkeys open (`apps` in ~/os/mac/hammerspoon/init.lua): ask me which ones this mac gets
 - anything ~/os/os.md has listed for this machine

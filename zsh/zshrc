@@ -1,55 +1,48 @@
-# --- zsh itself (plain zsh; oh-my-zsh retired Nov 2026) ---
-setopt interactive_comments          # allow # comments at the prompt
-bindkey -e                           # emacs keys (ctrl-a/e, alt-b/f)
+setopt interactive_comments
+bindkey -e
 
-# history: big, shared across open terminals, no consecutive dupes
 HISTFILE=~/.zsh_history
 HISTSIZE=100000
 SAVEHIST=100000
 setopt extended_history share_history hist_ignore_dups hist_ignore_space hist_verify
 
-# completion: arrow-key menu, case-insensitive, coloured like ls
 autoload -Uz compinit && compinit
 zmodload zsh/complist
 setopt complete_in_word always_to_end
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|=*' 'l:|=* r:|=*'
 zstyle ':completion:*' list-colors ''
-bindkey -M menuselect '^[[Z' reverse-menu-complete   # shift-tab goes back
+bindkey -M menuselect '^[[Z' reverse-menu-complete
 
-# keys: up/down search history for what's already typed; fix delete/home/end
 autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
 zle -N up-line-or-beginning-search; zle -N down-line-or-beginning-search
 bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search
 bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
 bindkey '^[[3~' delete-char '^[[H' beginning-of-line '^[[F' end-of-line
 
-# pasted urls get their ? and & quoted
 autoload -Uz url-quote-magic bracketed-paste-magic
 zle -N self-insert url-quote-magic; zle -N bracketed-paste bracketed-paste-magic
 
-# the prompt: the folder and its git branch, then ❯ on its own line, red after a failed command
 autoload -Uz vcs_info add-zsh-hook
 zstyle ':vcs_info:git:*' formats ' on %B%F{magenta}%b%f%%b'
 add-zsh-hook precmd vcs_info
 setopt prompt_subst
-PROMPT='%B%F{cyan}%1~%f%b${vcs_info_msg_0_}
-%(?.%F{green}.%F{red})❯%f '
+PROMPT='%B%F{cyan}%1~%f%b${vcs_info_msg_0_} %(?.%F{green}.%F{red})❯%f '
 
-export CLICOLOR=1                    # coloured ls
+export CLICOLOR=1
+# eza with no path, when stdin isn't a terminal (pipes, scripts, agents), lists names read from stdin: nothing
+if (( $+commands[eza] )); then
+  ls() { if [[ -t 0 ]]; then eza --group-directories-first --no-user --time-style=relative "$@"; else command ls "$@"; fi }
+fi
 
-# --- tools ---
-[[ -t 0 ]] && source <(fzf --zsh)   # ctrl-r history, ctrl-t files, alt-c cd
-eval "$(zoxide init zsh)"           # z <dir>, zi
+[[ -t 0 ]] && source <(fzf --zsh)
+eval "$(zoxide init zsh)"
 source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh   # keep last
 
-alias pip="uv pip" pip3="uv pip"   # typed pip goes through uv into the project's .venv (not Apple's 3.9 pip3)
+alias pip="uv pip" pip3="uv pip"
 
-# yt <youtube link>: the song into ~/Downloads as Apple Lossless .m4a (plays on mac and iphone), shown in Finder to play or AirDrop.
-# keeps youtube's best audio (opus) bit for bit at 16-bit; yt-dlp drops the alac codec on its own, so ffmpeg is told directly.
-# tags: "Artist - Song (Official Video)" titles become artist + song; cover art is the thumbnail cropped square.
-# sponsorblock cuts the non-music parts of music videos (intros, skits).
+# -c:a alac is spelled out because yt-dlp drops the codec on its own
 yt() {
   yt-dlp --no-playlist -f bestaudio -x --audio-format alac \
     --ppa 'ExtractAudio+ffmpeg_o:-c:a alac -sample_fmt s16p' \
@@ -62,5 +55,5 @@ yt() {
     --progress --print after_move:filepath --exec 'after_move:open -R' "$@"
 }
 
-# Vite+ again, after compinit: vp tab completion only loads here, and it puts Vite+ back first on PATH in login shells
+# again after compinit: vp's completion only loads here, and login shells need Vite+ put back first on PATH
 . "$HOME/.config/vite-plus/env"

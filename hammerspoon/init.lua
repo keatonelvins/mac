@@ -1,24 +1,16 @@
--- Caps Lock is Hyper (⌃⌥⇧⌘) via Karabiner. Everything here hangs off it.
--- Avoid Hyper + , . / — macOS reserves those for sysdiagnose.
+-- not hyper + , . /: macOS reserves those for sysdiagnose
 local hyper = { "cmd", "alt", "ctrl", "shift" }
 
--- Lets the `hs` CLI talk to this config (reload, inspect hotkeys, etc.)
 require("hs.ipc")
 
 hs.window.animationDuration = 0
 hs.dockIcon(false)
 hs.autoLaunch(true)
 
--- The macOS menu bar shows up as an invisible window that Hammerspoon's default
--- filter doesn't skip. Rejecting it here (before any other filter is made) keeps
--- it out of Alt+Tab and left/right focus below.
+-- the menu bar is an invisible window the default filter keeps; reject it before any other filter is made
 hs.window.filter.default:rejectApp("MenuBarAgent")
 
----------------------------------------------------------------------------
--- Apps: Hyper+key launches or focuses. Press again to cycle that app's windows.
--- A bundle ID, or a path for Safari web apps: those get a new bundle ID each
--- time they're added to the Dock, so theirs is looked up at each press.
----------------------------------------------------------------------------
+-- Safari web apps by path: they get a new bundle ID each time they're added to the Dock
 local apps = {
   l = os.getenv("HOME") .. "/Applications/lists.app",
   t = "com.superlogical.rex",
@@ -59,8 +51,7 @@ local function focusApp(bundleID)
     return
   end
 
-  -- A running Finder brings back or opens a window on its own when focused,
-  -- but a freshly launched one (it's quittable) opens none, so open home.
+  -- a freshly launched Finder opens no window, unlike a running one
   if bundleID == "com.apple.finder" and not app then
     hs.task.new("/usr/bin/open", nil, { os.getenv("HOME") }):start()
     return
@@ -81,10 +72,6 @@ for key, target in pairs(apps) do
   end)
 end
 
----------------------------------------------------------------------------
--- Windows: Hyper+arrows. ← → snap to a side, press again for ½ → ⅓ → ⅔.
--- ↑ maximize, ↓ centered.
----------------------------------------------------------------------------
 local function place(unit)
   return function()
     local w = hs.window.focusedWindow()
@@ -93,7 +80,7 @@ local function place(unit)
 end
 
 local widths = { 1 / 2, 1 / 3, 2 / 3 }
-local lastSnap = {} -- the window, side, width and frame from the last press
+local lastSnap = {}
 
 local function near(a, b) return math.abs(a - b) < 20 end
 local function sameFrame(a, b)
@@ -106,9 +93,7 @@ local function snap(side)
     if not w then return end
     local screen, f = w:screen():frame(), w:frame()
 
-    -- Which width is it at now? If it's where the last press left it, that one
-    -- (apps with a minimum width, like Safari, won't be exactly ⅓). Otherwise
-    -- judge by its frame, so windows sized by hand count too.
+    -- trust the last press over the frame: apps with a minimum width (Safari) never land exactly on ⅓
     local current
     if lastSnap.id == w:id() and lastSnap.side == side and sameFrame(lastSnap.frame, f) then
       current = lastSnap.i
@@ -126,7 +111,7 @@ local function snap(side)
     local width = widths[i]
     w:moveToUnit({ side == "left" and 0 or 1 - width, 0, width, 1 })
 
-    -- An app with a minimum width comes out wider than asked; keep it on screen.
+    -- an app with a minimum width comes out wider than asked
     local nf = w:frame()
     if side == "right" and nf.x + nf.w > screen.x + screen.w then
       nf.x = screen.x + screen.w - nf.w
@@ -141,24 +126,13 @@ hs.hotkey.bind(hyper, "right", snap("right"))
 hs.hotkey.bind(hyper, "up", place({ 0, 0, 1, 1 }))
 hs.hotkey.bind(hyper, "down", place({ 0.15, 0.08, 0.7, 0.84 }))
 
----------------------------------------------------------------------------
--- Hyper+J / Hyper+K: focus the window to the left / right of this one.
--- Only windows on this Space that aren't hidden behind another window.
----------------------------------------------------------------------------
 local spaceWindows = hs.window.filter.new():setCurrentSpace(true)
 
 hs.hotkey.bind(hyper, "j", function() spaceWindows:focusWindowWest(nil, true) end)
 hs.hotkey.bind(hyper, "k", function() spaceWindows:focusWindowEast(nil, true) end)
 
----------------------------------------------------------------------------
--- Alt+Tab: no popup. Each Tab brings the next window on this Space to the
--- front, most recent first. Shift goes back. The order is frozen while Alt
--- is held, so you step through the list, and one tap flips back to the last
--- window.
----------------------------------------------------------------------------
 local cycle = {}
 
--- Watches for Alt being let go, which ends the cycle. Only runs mid-cycle.
 local altWatcher
 altWatcher = hs.eventtap.new({ hs.eventtap.event.types.flagsChanged }, function(e)
   if not e:getFlags().alt then altWatcher:stop() end
@@ -179,9 +153,6 @@ end
 hs.hotkey.bind({ "alt" }, "tab", function() cycleWindows(1) end)
 hs.hotkey.bind({ "alt", "shift" }, "tab", function() cycleWindows(-1) end)
 
----------------------------------------------------------------------------
--- Hyper+H: cheatsheet
----------------------------------------------------------------------------
 hs.hotkey.bind(hyper, "h", function()
   local keys = {}
   for key in pairs(apps) do table.insert(keys, key) end
@@ -201,9 +172,7 @@ hs.hotkey.bind(hyper, "h", function()
   hs.alert.show(table.concat(lines, "\n"), { textFont = "Menlo", textSize = 16 }, 4)
 end)
 
----------------------------------------------------------------------------
--- Reload on save. Global so it isn't garbage collected.
----------------------------------------------------------------------------
+-- global, so it isn't garbage collected
 configWatcher = hs.pathwatcher.new(hs.fs.pathToAbsolute(hs.configdir), function(files)
   for _, file in ipairs(files) do
     if file:sub(-4) == ".lua" then

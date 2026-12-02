@@ -1,10 +1,6 @@
--- rex config: ~/.config/rex/init.lua is a link to this file.
--- after an edit: rex config check && rex config reload
-
 local home = os.getenv("HOME")
 local shell = "com.superlogical.terminal.shell"
 
--- what the project picker offers, in order
 local projects = {
   { name = "os",    dir = home .. "/os" },
   { name = "sheep", dir = home .. "/os/sheep" },
@@ -20,9 +16,7 @@ local function tab(label, dir, input)
   }
 end
 
--- cmd+o: pick a project, get a new session running claude in it. always a new
--- session: claude renames sessions after their task, so there's nothing to
--- match an existing one by. switch with cmd+k or cmd+p instead.
+-- always a new session: claude renames sessions after their task, so there's none to match.
 -- claude is typed at a prompt, so quitting it leaves a shell.
 rex.action{
   name     = "project",
@@ -64,7 +58,6 @@ rex.action{
 
 rex.bind("cmd+o", "project")
 
--- cmd+n: a new session, like the built-in one, but starting in ~/os instead of ~
 rex.action{
   name     = "new_session_os",
   title    = "New Session in ~/os",

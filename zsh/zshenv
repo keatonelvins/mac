@@ -1,10 +1,6 @@
-# read by every zsh (incl. `ssh milo <cmd>`), so tools work non-interactively too.
-# .zprofile re-runs brew shellenv after macOS path_helper reorders PATH in login shells.
-# PATH keeps one copy of each folder, but only when set as the array: path=(dir $path) moves a
-# folder that's already there to the front, where PATH="dir:$PATH" would add a second copy.
+# set path as the array, path=(dir $path): typeset -U then moves a repeat to the front, where PATH=dir:$PATH adds a second copy
 typeset -U path
 eval "$(/opt/homebrew/bin/brew shellenv)"
 path=("$HOME/.local/bin" $path)
 
-# Vite+ bin (https://viteplus.dev)
 . "$HOME/.config/vite-plus/env"
