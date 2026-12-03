@@ -1,4 +1,5 @@
 #!/bin/sh
+set -eu
 
 defaults write com.apple.finder ShowPathbar -bool true
 defaults write com.apple.finder ShowStatusBar -bool true
@@ -9,4 +10,4 @@ defaults write com.apple.finder NewWindowTarget -string PfHm
 defaults write com.apple.finder FXEnableExtensionChangeWarning -bool false
 defaults write com.apple.finder QuitMenuItem -bool true
 defaults write NSGlobalDomain AppleShowAllExtensions -bool true
-killall Finder
+killall Finder 2>/dev/null || true

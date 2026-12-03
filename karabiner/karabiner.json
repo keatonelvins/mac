@@ -21,6 +21,7 @@
                 "to": [
                   {
                     "key_code": "left_shift",
+                    "lazy": true,
                     "modifiers": [
                       "left_command",
                       "left_control",

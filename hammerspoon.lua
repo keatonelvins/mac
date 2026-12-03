@@ -10,7 +10,6 @@ hs.autoLaunch(true)
 -- the menu bar is an invisible window the default filter keeps; reject it before any other filter is made
 hs.window.filter.default:rejectApp("MenuBarAgent")
 
--- Safari web apps by path: they get a new bundle ID each time they're added to the Dock
 local apps = {
   l = os.getenv("HOME") .. "/Applications/lists.app",
   t = "com.superlogical.rex",
@@ -40,15 +39,17 @@ local function focusApp(bundleID)
   local app = hs.application.get(bundleID)
   if app and app:isFrontmost() then
     local wins = standardWindows(app)
-    local current = hs.window.focusedWindow()
-    for i, w in ipairs(wins) do
-      if current and w:id() == current:id() then
-        wins[i % #wins + 1]:focus()
-        return
+    if #wins > 0 then
+      local current = hs.window.focusedWindow()
+      for i, w in ipairs(wins) do
+        if current and w:id() == current:id() then
+          wins[i % #wins + 1]:focus()
+          return
+        end
       end
+      wins[1]:focus()
+      return
     end
-    if wins[1] then wins[1]:focus() end
-    return
   end
 
   -- a freshly launched Finder opens no window, unlike a running one
@@ -56,7 +57,9 @@ local function focusApp(bundleID)
     hs.task.new("/usr/bin/open", nil, { os.getenv("HOME") }):start()
     return
   end
-  hs.application.launchOrFocusByBundleID(bundleID)
+  if not hs.application.launchOrFocusByBundleID(bundleID) then
+    hs.alert.show("not installed: " .. bundleID)
+  end
 end
 
 local function bundleIDFor(target)
@@ -109,15 +112,26 @@ local function snap(side)
 
     local i = current and current % #widths + 1 or 1
     local width = widths[i]
+    local winID = w:id()
     w:moveToUnit({ side == "left" and 0 or 1 - width, 0, width, 1 })
 
-    -- an app with a minimum width comes out wider than asked
-    local nf = w:frame()
-    if side == "right" and nf.x + nf.w > screen.x + screen.w then
-      nf.x = screen.x + screen.w - nf.w
-      w:setFrame(nf)
+    -- an app with a minimum width comes out wider than asked; re-check after a tick for laggy AX/Electron apps
+    local function clamp()
+      local nf = w:frame()
+      if side == "right" and nf.x + nf.w > screen.x + screen.w then
+        nf.x = screen.x + screen.w - nf.w
+        w:setFrame(nf)
+        nf = w:frame()
+      end
+      return nf
     end
-    lastSnap = { id = w:id(), side = side, i = i, frame = w:frame() }
+
+    lastSnap = { id = winID, side = side, i = i, frame = clamp() }
+    hs.timer.doAfter(0.05, function()
+      if lastSnap.id == winID and lastSnap.side == side and lastSnap.i == i then
+        lastSnap.frame = clamp()
+      end
+    end)
   end
 end
 
@@ -132,17 +146,38 @@ hs.hotkey.bind(hyper, "j", function() spaceWindows:focusWindowWest(nil, true) en
 hs.hotkey.bind(hyper, "k", function() spaceWindows:focusWindowEast(nil, true) end)
 
 local cycle = {}
+local altPoll
 
 local altWatcher
+local function stopAltCycle()
+  altWatcher:stop()
+  if altPoll then altPoll:stop(); altPoll = nil end
+end
+
 altWatcher = hs.eventtap.new({ hs.eventtap.event.types.flagsChanged }, function(e)
-  if not e:getFlags().alt then altWatcher:stop() end
+  if not e:getFlags().alt then stopAltCycle() end
   return false
 end)
 
 local function cycleWindows(step)
   if not altWatcher:isEnabled() then
-    cycle = { wins = spaceWindows:getWindows(hs.window.filter.sortByFocusedLast), i = 1 }
+    local wins = spaceWindows:getWindows(hs.window.filter.sortByFocusedLast)
+    if #wins < 2 then return end
+    local current = hs.window.focusedWindow()
+    local start = 1
+    if current then
+      for idx, w in ipairs(wins) do
+        if w:id() == current:id() then start = idx; break end
+      end
+    end
+    cycle = { wins = wins, i = start }
     altWatcher:start()
+    -- flagsChanged stops firing under macOS Secure Input, so poll modifier state until alt lifts
+    altPoll = hs.timer.waitUntil(
+      function() return not hs.eventtap.checkKeyboardModifiers().alt end,
+      stopAltCycle,
+      0.1
+    )
   end
   local n = #cycle.wins
   if n < 2 then return end
@@ -172,15 +207,20 @@ hs.hotkey.bind(hyper, "h", function()
   hs.alert.show(table.concat(lines, "\n"), { textFont = "Menlo", textSize = 16 }, 4)
 end)
 
-local configDir, configName = hs.fs.pathToAbsolute(hs.configdir .. "/init.lua"):match("^(.*)/([^/]+)$")
--- global, so it isn't garbage collected
-configWatcher = hs.pathwatcher.new(configDir, function(files)
-  for _, file in ipairs(files) do
-    if file:match("[^/]+$") == configName then
-      hs.reload()
-      return
-    end
+local initPath = hs.fs.pathToAbsolute(hs.configdir .. "/init.lua")
+if initPath then
+  local configDir, configName = initPath:match("^(.*)/([^/]+)$")
+  if configDir and configName then
+    -- global, so it isn't garbage collected
+    configWatcher = hs.pathwatcher.new(configDir, function(files)
+      for _, file in ipairs(files) do
+        if file:match("[^/]+$") == configName then
+          hs.reload()
+          return
+        end
+      end
+    end):start()
   end
-end):start()
+end
 
 hs.alert.show("Hammerspoon loaded")
