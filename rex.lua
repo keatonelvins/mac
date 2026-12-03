@@ -28,18 +28,18 @@ local function listProjects()
   return projects
 end
 
-local function tab(label, dir, input)
-  return {
-    window_label = label,
-    layout = rex.layout.block{
-      flavor  = shell,
-      options = { cwd = dir, initial_input = input },
+local function openSession(ctx, dir, label)
+  local made, err = rex.call("session.create", {
+    label = label,
+    initial_windows = {
+      {
+        layout = rex.layout.block{
+          flavor  = shell,
+          options = { cwd = dir },
+        },
+      },
     },
-  }
-end
-
-local function openSession(ctx, opts)
-  local made, err = rex.call("session.create", opts)
+  })
   if err ~= nil then error(err, 0) end
   if ctx.client_id ~= nil then
     rex.client.queue("session.select", { session_id = made.session_id })
@@ -47,12 +47,10 @@ local function openSession(ctx, opts)
   return { session_id = made.session_id }
 end
 
--- always a new session: claude renames sessions after their task, so there's none to match.
--- claude is typed at a prompt, so quitting it leaves a shell.
 rex.action{
   name     = "project",
-  title    = "New Claude Session…",
-  keywords = "project open claude session workspace",
+  title    = "Open Project…",
+  keywords = "project open session workspace",
   args     = { name = "string?" },
   run      = function(ctx, args)
     local projects = listProjects()
@@ -65,7 +63,7 @@ rex.action{
           subtitle = shortHome(p.dir),
         }
       end
-      name = rex.ui.pick{ title = "New claude session in", items = items }
+      name = rex.ui.pick{ title = "Open project", items = items }
       if name == nil then return end
     end
 
@@ -75,10 +73,7 @@ rex.action{
     end
     if project == nil then error("no project named " .. name, 0) end
 
-    return openSession(ctx, {
-      label = name,
-      initial_windows = { tab("claude", project.dir, "claude\n") },
-    })
+    return openSession(ctx, project.dir, name)
   end,
 }
 
@@ -89,9 +84,7 @@ rex.action{
   title    = "New Session in ~/os",
   keywords = "create session add",
   run      = function(ctx)
-    return openSession(ctx, {
-      initial_windows = { tab(nil, osDir) },
-    })
+    return openSession(ctx, osDir)
   end,
 }
 
